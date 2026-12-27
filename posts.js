@@ -88,14 +88,38 @@ window.TPD_POSTS = [
   },
   {
     id: "post-001",
-    date: "2025-12-01",
+    date: "2026-12-27",
     category: "Introduction",
-    tags: ["privacy", "rights"],
-    title: "Why your digital privacy matters",
-    excerpt: "Privacy is about having a say in how information about you is collected, used, and shared.",
+    tags: ["privacy", "rights","Introduction"],
+    title: "Introducing The Privacy Desk: Empowering Online Privacy and Digital Freedom",
+    excerpt: "In an increasingly connected world, digital privacy is no longer a technical luxury—it is a fundamental pillar of personal autonomy and internet freedom. Every day, millions of people navigate the web without clear, accessible guidance on how to protect their personal information, secure their accounts, or understand their digital footprint.",
     content: [
-      "Digital privacy is part of everyday life. It can affect your safety, autonomy, and ability to make choices without unnecessary exposure.",
-      "Understanding basic privacy practices is a useful first step toward taking greater control of your digital life."
+      "Today marks the beginning of our journey to change that. Welcome to The Privacy Desk.
+
+Who We Are
+
+The Privacy Desk is an independent nonprofit organization dedicated to online privacy education and digital freedom. Our mission is simple: to make practical, trustworthy privacy knowledge accessible to everyone, regardless of technical background. We believe that protecting yourself online should not be overwhelming, intimidating, or locked behind jargon.
+
+What We Offer
+
+Through our central hub at theprivacydesk.online, we are building a growing library of free educational resources designed to help you take control of your digital life. Alongside our articles, lessons, and practical privacy tips, our platform provides straightforward, everyday utility tools—including a password generator, QR code generator, username generator, and password health checker—to help you put good security habits into practice immediately.
+
+Our Commitment
+
+We are focused purely on education and empowerment. As we grow, we remain committed to delivering clear, unbiased information without unnecessary complexity. Whether you are taking your first steps toward stronger account security or looking to stay informed on digital freedom, The Privacy Desk is here to serve as a reliable resource along the way.
+
+Join Our Journey
+
+This is just the first chapter. To ensure these lessons reach as many people as possible, we are sharing our work across 19 platforms—including YouTube, X, Facebook, Instagram, Threads, LinkedIn, TikTok, Telegram, GitHub, Reddit, WhatsApp, Bluesky, Mastodon, Discord, Substack, Medium, Gettr, Upscrolled, and Tumblr.
+
+We invite you to follow us on the platforms you use most, explore our resources at theprivacydesk.online, and share our guides with anyone who could benefit from a safer, freer online experience.
+
+Thank you for being here at the very start of our journey.
+
+— The Privacy Desk
+
+Defending Privacy. Advancing Digital Freedom.",
+   
     ]
   }
 ];
