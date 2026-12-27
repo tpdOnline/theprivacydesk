@@ -198,7 +198,7 @@ window.TPD_POSTS = [
     category: "Introduction",
     tags: ["launch", "privacy", "introduction"],
     title: "Launching The Privacy Desk: Privacy Made Simple",
-    image: "assets/blog/welcome-to-the-privacy-desk.svg",
+    image: "assets/blog/welcome_to_the_privacy_desk.svg",
     imageAlt: "Welcome to The Privacy Desk — Your Data, Your Rights. You Deserve Privacy.",
     imageCaption: "Independent, zero-tracking privacy education and browser-local tools.",
     excerpt: "We are excited to launch The Privacy Desk — a calm, tracker-free space for clear privacy education, vetted app alternatives, and free browser-local tools.",
