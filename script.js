@@ -62,6 +62,40 @@
     el.textContent = String(new Date().getFullYear());
   });
 
+  // Home page dynamic stats strip
+  const statTools = $('#stat-tools');
+  if (statTools && Array.isArray(window.TPD_TOOLS)) {
+    statTools.textContent = String(window.TPD_TOOLS.length);
+  }
+  const statRes = $('#stat-resources');
+  if (statRes && window.TPD_RESOURCES && Array.isArray(window.TPD_RESOURCES.categories)) {
+    const totalRes = window.TPD_RESOURCES.categories.reduce((acc, c) => acc + c.items.length, 0);
+    statRes.textContent = totalRes + '+';
+  }
+
+  // Home page featured privacy tools preview (auto-populated from tools-data.js)
+  const featuredWrap = $('#home-featured-tools');
+  if (featuredWrap && Array.isArray(window.TPD_TOOLS)) {
+    const icons = window.TPD_TOOL_ICONS || {};
+    const featured = window.TPD_TOOLS.filter((t) => t.featured).slice(0, 6);
+    featuredWrap.replaceChildren();
+    featured.forEach((t) => {
+      const a = document.createElement('a');
+      a.className = 'hub-card';
+      a.href = t.href;
+      a.innerHTML = `
+        <div class="hub-card-top">
+          <span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icons[t.icon] || ''}</svg></span>
+          <span class="hub-badge">${t.badge || '100% Local'}</span>
+        </div>
+        <h3>${t.name}</h3>
+        <p>${t.desc}</p>
+        <span class="hub-cta">Open tool →</span>
+      `;
+      featuredWrap.append(a);
+    });
+  }
+
   // Format ISO date (YYYY-MM-DD) -> "1 Jan 2026"
   const formatDate = (iso) => {
     if (!iso) return '';

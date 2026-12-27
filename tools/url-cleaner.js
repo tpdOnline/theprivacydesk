@@ -9,14 +9,22 @@
     'qid','sr','dib','dib_tag','keywords','psc','sprefix','crid','th','tag','linkcode','camp','creative',
     'creativeasin','ascsubtag','ie','node','rnid','pf_rd_r','pf_rd_p','pf_rd_m','pf_rd_s','pf_rd_t','pf_rd_i',
     'pd_rd_r','pd_rd_w','pd_rd_wg','content-id','_ga','_gl','_ke','guccounter','guce_referrer','guce_referrer_sig',
-    'ncid','ocid','sr_share','share_id','rdid','mibextid','rdt','share_app_id','u_code','sec_uid','tt_from'
+    'ncid','ocid','sr_share','share_id','rdid','mibextid','rdt','share_app_id','u_code','sec_uid','tt_from',
+    'ck_subscriber_id','s_kwcid','ef_id','wickedid','epik','irclickid','irgwc','rb_clickid','s_cid',
+    'sc_channel','sc_campaign','sc_content','sc_medium','sc_outcome','sc_geo','sc_country',
+    '__tn__','__cft__','__xts__','e','h','at_medium','at_campaign','at_custom1','at_custom2',
+    'campaign_id','ad_id','adset_id','placement','site_source_name','fb_action_ids','fb_action_types',
+    'subid','subid1','subid2','subid3','tracking_id','trackid','trkid','refid','referer'
   ]);
 
-  const PREFIX_TRACKERS = ['utm_', 'hsa_', 'pk_', 'mtm_', 'mc_', 'pf_rd_', 'pd_rd_', 'ga_', 'icid', 'fb_', 'ig_', 'tt_'];
+  const PREFIX_TRACKERS = [
+    'utm_', 'hsa_', 'pk_', 'mtm_', 'mc_', 'pf_rd_', 'pd_rd_', 'ga_', 'icid', 'fb_', 'ig_', 'tt_',
+    'vero_', 'oly_', 'sc_', 'at_', '_hs', 'mkt_', 'ad_'
+  ];
 
   const SAMPLES = [
-    'https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=AbCdEfGh123456&feature=shared&pp=ygUIcHJpdmFjeQ%3D%3D',
-    'https://www.facebook.com/share/p/12345/?fbclid=IwAR3xYz987654321&mibextid=wwXIfr&utm_source=social',
+    'https://www.google.com/url?q=https://www.youtube.com/watch?v=dQw4w9WgXcQ%26si=AbCdEfGh123456%26feature=shared',
+    'https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Farticle%3Ffbclid%3DIwAR3xYz%26utm_source%3Dsocial',
     'https://www.amazon.com/Privacy-Hardware-Key/dp/B09EXAMPLE/ref=sr_1_3?crid=XYZ&keywords=privacy&qid=1700000&sprefix=priv&sr=8-3&tag=tracker-20',
   ];
 
@@ -24,6 +32,37 @@
     const k = key.toLowerCase();
     if (EXACT_TRACKERS.has(k)) return true;
     return PREFIX_TRACKERS.some((p) => k.startsWith(p));
+  }
+
+  function unwrapRedirect(u, removed) {
+    const host = u.hostname.toLowerCase();
+    let target = null;
+    if ((host.includes('google.') && u.pathname === '/url') || (host.includes('youtube.com') && u.pathname === '/redirect')) {
+      target = u.searchParams.get('q') || u.searchParams.get('url');
+    } else if (host === 'l.facebook.com' || host === 'lm.facebook.com' || host === 'l.instagram.com') {
+      target = u.searchParams.get('u');
+    } else if (host.endsWith('safelinks.protection.outlook.com')) {
+      target = u.searchParams.get('url');
+    } else if (host === 'www.linkedin.com' && u.pathname.startsWith('/redir/')) {
+      target = u.searchParams.get('url');
+    }
+    if (target) {
+      try {
+        const inner = new URL(target);
+        removed.push(`unwrapped:${host}`);
+        return inner;
+      } catch (e) {}
+    }
+    return u;
+  }
+
+  function inspectSafety(u) {
+    const warnings = [];
+    if (u.protocol === 'http:') warnings.push('Unencrypted HTTP (no HTTPS)');
+    if (u.username || u.password) warnings.push('Contains @ credential spoofing');
+    if (u.hostname.includes('xn--')) warnings.push('Punycode / IDN look-alike domain (xn--)');
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname)) warnings.push('Raw IP address host (common in phishing)');
+    return warnings;
   }
 
   function cleanSingleUrl(raw, opts) {
@@ -41,6 +80,11 @@
     }
 
     const removed = [];
+
+    if (opts.unwrapRedirects) {
+      u = unwrapRedirect(u, removed);
+    }
+
     const params = [...u.searchParams.entries()];
 
     if (opts.stripAll) {
@@ -55,7 +99,6 @@
       u.search = kept.toString();
     }
 
-    // Optional Amazon clean shortener (/dp/ASIN)
     if (opts.cleanAmazon && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname)) {
       const m = u.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
       if (m) {
@@ -65,17 +108,18 @@
       }
     }
 
-    // Strip tracking hash fragments if requested
     if (opts.stripHash && u.hash) {
       removed.push('#fragment');
       u.hash = '';
     }
 
     const cleaned = u.toString();
+    const warnings = inspectSafety(u);
     return {
       raw: trimmed,
       cleaned,
       removed: [...new Set(removed)],
+      warnings,
       savedChars: Math.max(0, trimmed.length - cleaned.length),
     };
   }
@@ -94,6 +138,7 @@
       stripAll: $('#uc-strip-all').checked,
       cleanAmazon: $('#uc-amazon').checked,
       stripHash: $('#uc-hash').checked,
+      unwrapRedirects: $('#uc-unwrap') ? $('#uc-unwrap').checked : true,
     };
 
     const results = lines.map((l) => cleanSingleUrl(l, opts)).filter(Boolean);
@@ -125,11 +170,21 @@
 
       const badges = document.createElement('div');
       badges.className = 'class-pills';
+
+      if (res.warnings && res.warnings.length) {
+        res.warnings.forEach((w) => {
+          const sp = document.createElement('span');
+          sp.className = 'risk-pill risk-medium';
+          sp.textContent = `Warning: ${w}`;
+          badges.append(sp);
+        });
+      }
+
       if (res.removed.length) {
         res.removed.forEach((t) => {
           const sp = document.createElement('span');
           sp.className = 'risk-pill risk-high';
-          sp.textContent = `Removed: ${t}`;
+          sp.textContent = t.startsWith('unwrapped:') ? `Unwrapped ${t.slice(10)}` : `Removed: ${t}`;
           badges.append(sp);
         });
       } else {
@@ -170,7 +225,7 @@
 
   $('#uc-clean').addEventListener('click', runClean);
   $('#uc-input').addEventListener('input', runClean);
-  ['#uc-strip-all', '#uc-amazon', '#uc-hash'].forEach((s) => $(s).addEventListener('change', runClean));
+  ['#uc-strip-all', '#uc-amazon', '#uc-hash', '#uc-unwrap'].forEach((s) => $(s)?.addEventListener('change', runClean));
 
   $('#uc-sample').addEventListener('click', () => {
     $('#uc-input').value = SAMPLES.join('\n');

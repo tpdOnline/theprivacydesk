@@ -17,6 +17,7 @@
 
   let mode = 'random';
   let currentPassword = '';
+  let lastBulk = [];
 
   function randInt(max) {
     const a = new Uint32Array(1);
@@ -59,21 +60,28 @@
     return 'Billions of years+';
   }
 
+  function filterExcluded(str, excluded) {
+    if (!excluded) return str;
+    const ban = new Set([...excluded]);
+    return [...str].filter((c) => !ban.has(c)).join('');
+  }
+
   function buildOneRandom() {
     const noAmbig = $('#pg-ambig').checked;
-    const lower = noAmbig ? 'abcdefghijkmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz';
-    const upper = noAmbig ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const nums = noAmbig ? '23456789' : '0123456789';
-    const syms = '!@#$%^&*-_=+?';
+    const excluded = $('#pg-exclude')?.value || '';
+    const lower = filterExcluded(noAmbig ? 'abcdefghijkmnopqrstuvwxyz' : 'abcdefghijklmnopqrstuvwxyz', excluded);
+    const upper = filterExcluded(noAmbig ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', excluded);
+    const nums = filterExcluded(noAmbig ? '23456789' : '0123456789', excluded);
+    const syms = filterExcluded('!@#$%^&*-_=+?', excluded);
 
     const sets = [];
-    if ($('#pg-lower').checked) sets.push(lower);
-    if ($('#pg-upper').checked) sets.push(upper);
-    if ($('#pg-number').checked) sets.push(nums);
-    if ($('#pg-symbol').checked) sets.push(syms);
+    if ($('#pg-lower').checked && lower) sets.push(lower);
+    if ($('#pg-upper').checked && upper) sets.push(upper);
+    if ($('#pg-number').checked && nums) sets.push(nums);
+    if ($('#pg-symbol').checked && syms) sets.push(syms);
     if (!sets.length) {
       $('#pg-lower').checked = true;
-      sets.push(lower);
+      sets.push(lower || 'abcdefghijklmnopqrstuvwxyz');
     }
 
     const len = Number($('#pg-length').value);
@@ -101,6 +109,36 @@
     if (addNum) parts[randInt(parts.length)] += String(10 + randInt(90));
     const entropy = count * Math.log2(WORDS.length) + (addNum ? Math.log2(90) : 0) + (cap ? count : 0);
     return { value: parts.join(sep), entropy };
+  }
+
+  function buildOnePin() {
+    const len = Number($('#pg-pin-len')?.value || 6);
+    let out = '';
+    for (let i = 0; i < len; i++) out += String(randInt(10));
+    return { value: out, entropy: len * Math.log2(10) };
+  }
+
+  function buildOneToken() {
+    const bytes = Number($('#pg-token-bytes')?.value || 32);
+    const fmt = $('#pg-token-fmt')?.value || 'hex';
+    const arr = new Uint8Array(bytes);
+    crypto.getRandomValues(arr);
+    let val = '';
+    if (fmt === 'base64url') {
+      let bin = '';
+      arr.forEach((b) => (bin += String.fromCharCode(b)));
+      val = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } else {
+      val = [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return { value: val, entropy: bytes * 8 };
+  }
+
+  function buildOne() {
+    if (mode === 'memorable') return buildOneMemorable();
+    if (mode === 'pin') return buildOnePin();
+    if (mode === 'token') return buildOneToken();
+    return buildOneRandom();
   }
 
   function updateGauge(entropy) {
@@ -131,7 +169,6 @@
     badge.textContent = label;
     badge.style.background = color;
 
-    // Assume offline GPU cluster: 10^10 guesses/sec, average 50% search space
     const guesses = Math.pow(2, entropy) / 2;
     const seconds = guesses / 1e10;
     $('#pg-crack-time').textContent = formatCrackTime(seconds);
@@ -139,18 +176,20 @@
   }
 
   function generate(announce = false) {
-    const res = mode === 'random' ? buildOneRandom() : buildOneMemorable();
+    const res = buildOne();
     currentPassword = res.value;
     $('#pg-display').innerHTML = colorizePassword(currentPassword);
     updateGauge(res.entropy);
-    if (announce) $('#pg-status').textContent = 'New password generated locally.';
+    if (announce) $('#pg-status').textContent = 'New credential generated locally.';
   }
 
   function generateBulk() {
     const list = $('#pg-bulk-list');
     list.replaceChildren();
+    lastBulk = [];
     for (let i = 0; i < 5; i++) {
-      const res = mode === 'random' ? buildOneRandom() : buildOneMemorable();
+      const res = buildOne();
+      lastBulk.push(res.value);
       const row = document.createElement('div');
       row.className = 'bulk-row';
       const code = document.createElement('code');
@@ -177,11 +216,10 @@
         btn.textContent = orig;
       }, 1800);
     } catch (e) {
-      $('#pg-status').textContent = 'Copy failed — select the password manually.';
+      $('#pg-status').textContent = 'Copy failed — select manually.';
     }
   }
 
-  // Mode tabs
   $$('[data-pg-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       mode = btn.dataset.pgMode;
@@ -192,6 +230,8 @@
       });
       $('#pg-random-opts').hidden = mode !== 'random';
       $('#pg-mem-opts').hidden = mode !== 'memorable';
+      if ($('#pg-pin-opts')) $('#pg-pin-opts').hidden = mode !== 'pin';
+      if ($('#pg-token-opts')) $('#pg-token-opts').hidden = mode !== 'token';
       generate(false);
     });
   });
@@ -204,14 +244,45 @@
     $('#pg-words-out').textContent = e.target.value;
     generate(false);
   });
+  if ($('#pg-pin-len')) {
+    $('#pg-pin-len').addEventListener('input', (e) => {
+      $('#pg-pin-out').textContent = e.target.value;
+      generate(false);
+    });
+  }
+  if ($('#pg-token-bytes')) {
+    $('#pg-token-bytes').addEventListener('change', () => generate(false));
+  }
+  if ($('#pg-token-fmt')) {
+    $('#pg-token-fmt').addEventListener('change', () => generate(false));
+  }
+  if ($('#pg-exclude')) {
+    $('#pg-exclude').addEventListener('input', () => generate(false));
+  }
 
   ['#pg-lower', '#pg-upper', '#pg-number', '#pg-symbol', '#pg-ambig', '#pg-cap', '#pg-mem-num', '#pg-sep'].forEach(
-    (sel) => $(sel).addEventListener('change', () => generate(false))
+    (sel) => $(sel)?.addEventListener('change', () => generate(false))
   );
 
   $('#pg-regen').addEventListener('click', () => generate(true));
   $('#pg-copy').addEventListener('click', (e) => copyText(currentPassword, e.currentTarget));
   $('#pg-bulk-btn').addEventListener('click', generateBulk);
+
+  const exportBtn = $('#pg-bulk-export');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      if (!lastBulk.length) return;
+      const blob = new Blob([lastBulk.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'generated-passwords.txt';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
 
   generate(false);
 })();

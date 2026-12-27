@@ -53,8 +53,48 @@
     }
   }
 
+  async function getAudioHash() {
+    try {
+      const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!Ctx) return 'Unavailable / Blocked';
+      const ctx = new Ctx(1, 4096, 44100);
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(10000, ctx.currentTime);
+      const comp = ctx.createDynamicsCompressor();
+      osc.connect(comp);
+      comp.connect(ctx.destination);
+      osc.start(0);
+      const rendered = await ctx.startRendering();
+      const ch = rendered.getChannelData(0).slice(1000, 1100);
+      const sig = Array.from(ch, (v) => v.toFixed(5)).join(',');
+      return (await sha256Hex(sig)).slice(0, 16);
+    } catch (e) {
+      return 'Blocked / Protected';
+    }
+  }
+
+  function detectFonts() {
+    try {
+      const testFonts = ['Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Helvetica', 'Segoe UI', 'Roboto', 'Ubuntu', 'SF Pro Text'];
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const sample = 'mmmmmmmmmmlli';
+      ctx.font = '48px monospace';
+      const baseW = ctx.measureText(sample).width;
+      const detected = testFonts.filter((f) => {
+        ctx.font = `48px "${f}", monospace`;
+        return Math.abs(ctx.measureText(sample).width - baseW) > 0.5;
+      });
+      return detected.length ? `${detected.length} probed (${detected.slice(0, 4).join(', ')}…)` : 'Masked / Minimal';
+    } catch (e) {
+      return 'Blocked';
+    }
+  }
+
   function addRows(containerId, rows) {
     const el = $(containerId);
+    if (!el) return;
     el.replaceChildren();
     rows.forEach(([k, v]) => {
       const row = document.createElement('div');
@@ -76,9 +116,11 @@
     const utcStr = `UTC${utcOffset >= 0 ? '+' : ''}${utcOffset}`;
     const langs = navigator.languages?.join(', ') || navigator.language || 'Unknown';
     const gl = getWebGLInfo();
-    const canvasHash = await getCanvasHash();
+    const [canvasHash, audioHash] = await Promise.all([getCanvasHash(), getAudioHash()]);
+    const fontInfo = detectFonts();
     const dnt = navigator.doNotTrack === '1' ? 'Enabled (1)' : 'Not set';
     const gpc = navigator.globalPrivacyControl ? 'Enabled (True)' : 'Not set';
+    const webrtc = typeof RTCPeerConnection !== 'undefined' ? 'API Exposed' : 'Disabled / Blocked';
 
     const browserRows = [
       ['User-Agent', navigator.userAgent],
@@ -86,6 +128,7 @@
       ['Languages', langs],
       ['Cookies enabled', navigator.cookieEnabled ? 'Yes' : 'No'],
       ['PDF viewer built-in', navigator.pdfViewerEnabled ? 'Yes' : 'No'],
+      ['System fonts probe', fontInfo],
     ];
 
     const hardwareRows = [
@@ -101,9 +144,11 @@
       ['Timezone (VPN leak clue)', `${tz} (${utcStr})`],
       ['Global Privacy Control (GPC)', gpc],
       ['Do Not Track (DNT)', dnt],
+      ['WebRTC PeerConnection', webrtc],
       ['WebGL GPU Vendor', gl.vendor],
       ['WebGL GPU Renderer', gl.renderer],
       ['Local Canvas hash', canvasHash],
+      ['Local AudioContext hash', audioHash],
     ];
 
     addRows('#fp-browser', browserRows);
@@ -120,13 +165,27 @@
 
     $('#fp-hash').textContent = fullHash.slice(0, 32);
 
-    // Simple exposure assessment
     let exposurePoints = 0;
-    if (gl.renderer && !/blocked|masked|generic/i.test(gl.renderer)) exposurePoints += 2;
-    if (navigator.deviceMemory) exposurePoints += 1;
-    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency > 2) exposurePoints += 1;
-    if (!navigator.globalPrivacyControl) exposurePoints += 1;
-    if (canvasHash !== 'Blocked / Protected') exposurePoints += 2;
+    const tips = [];
+    if (gl.renderer && !/blocked|masked|generic/i.test(gl.renderer)) {
+      exposurePoints += 2;
+      tips.push('Your exact GPU renderer is visible via WebGL. Use Firefox ResistFingerprinting, LibreWolf, or Brave Shields (Strict) to mask it.');
+    }
+    if (canvasHash !== 'Blocked / Protected') {
+      exposurePoints += 2;
+      tips.push('Canvas 2D fingerprinting is active. Brave or Mullvad Browser randomizes or blocks canvas readback.');
+    }
+    if (audioHash !== 'Blocked / Protected' && audioHash !== 'Unavailable / Blocked') {
+      exposurePoints += 1;
+      tips.push('AudioContext returns a unique hardware DSP signature. Anti-fingerprinting browsers neutralize this signal.');
+    }
+    if (!navigator.globalPrivacyControl) {
+      exposurePoints += 1;
+      tips.push('Enable Global Privacy Control (GPC) in your browser settings to legally opt out of data sales.');
+    }
+    if (navigator.deviceMemory || (navigator.hardwareConcurrency && navigator.hardwareConcurrency > 2)) {
+      exposurePoints += 1;
+    }
 
     const pill = $('#fp-exposure');
     if (exposurePoints >= 5) {
@@ -138,6 +197,24 @@
     } else {
       pill.textContent = 'Strong Anti-Fingerprinting Protection';
       pill.className = 'risk-pill risk-clean';
+    }
+
+    const tipsEl = $('#fp-tips');
+    if (tipsEl) {
+      tipsEl.replaceChildren();
+      if (!tips.length) {
+        const li = document.createElement('li');
+        li.className = 'finding-ok';
+        li.textContent = 'Great job — your browser is actively masking key fingerprinting surfaces.';
+        tipsEl.append(li);
+      } else {
+        tips.forEach((t) => {
+          const li = document.createElement('li');
+          li.className = 'finding-tip';
+          li.textContent = t;
+          tipsEl.append(li);
+        });
+      }
     }
 
     $('#fp-results').hidden = false;

@@ -22,6 +22,21 @@
     });
   };
 
+  function calcReadTime(item) {
+    if (item.readTime) return item.readTime;
+    const parts = [item.excerpt || ''];
+    const blocks = Array.isArray(item.content) ? item.content : item.content ? [item.content] : [];
+    blocks.forEach((b) => {
+      if (typeof b === 'string') parts.push(b);
+      else if (b && b.heading) parts.push(b.heading);
+      else if (b && b.tip) parts.push(b.tip);
+      else if (b && Array.isArray(b.list)) parts.push(b.list.join(' '));
+    });
+    const words = parts.join(' ').trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.round(words / 180));
+    return `${mins} min read`;
+  }
+
   const setExpanded = (post, open) => {
     post.classList.toggle('expanded', open);
     const read = $('.read-more', post);
@@ -31,7 +46,6 @@
     }
   };
 
-  // Render posts from window.TPD_POSTS (sorted newest first by date)
   const rawPosts = Array.isArray(window.TPD_POSTS) ? [...window.TPD_POSTS] : [];
   rawPosts.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
@@ -43,6 +57,7 @@
     article.id = item.id || '';
     article.dataset.date = item.date || '';
     article.dataset.category = item.category || 'General';
+    article.dataset.tags = Array.isArray(item.tags) ? item.tags.join(' ') : '';
 
     // Header
     const head = document.createElement('div');
@@ -59,7 +74,7 @@
     strong.textContent = 'The Privacy Desk';
     const handle = document.createElement('p');
     handle.className = 'muted small';
-    handle.textContent = '@theprivacydesk';
+    handle.textContent = `@theprivacydesk · ${calcReadTime(item)}`;
     authorWrap.append(strong, handle);
 
     const time = document.createElement('time');
@@ -77,7 +92,7 @@
     const h2 = document.createElement('h2');
     h2.textContent = item.title || 'Untitled';
 
-    // Excerpt & Full Content (auto-shorten long excerpts)
+    // Excerpt & Rich Full Content
     const excerpt = document.createElement('p');
     excerpt.className = 'excerpt';
     const full = document.createElement('div');
@@ -95,12 +110,50 @@
       excerpt.textContent = excerptText;
     }
 
-    const paragraphs = Array.isArray(item.content) ? item.content : item.content ? [item.content] : [];
-    paragraphs.forEach((text) => {
-      const p = document.createElement('p');
-      p.textContent = String(text);
-      full.append(p);
+    const blocks = Array.isArray(item.content) ? item.content : item.content ? [item.content] : [];
+    blocks.forEach((block) => {
+      if (typeof block === 'string') {
+        const p = document.createElement('p');
+        p.textContent = block;
+        full.append(p);
+      } else if (block && typeof block === 'object') {
+        if (block.heading) {
+          const h3 = document.createElement('h3');
+          h3.className = 'post-subhead';
+          h3.textContent = String(block.heading);
+          full.append(h3);
+        }
+        if (Array.isArray(block.list)) {
+          const ul = document.createElement('ul');
+          ul.className = 'res-guide-list';
+          block.list.forEach((liText) => {
+            const li = document.createElement('li');
+            li.textContent = String(liText);
+            ul.append(li);
+          });
+          full.append(ul);
+        }
+        if (block.tip) {
+          const tip = document.createElement('div');
+          tip.className = 'post-tip';
+          tip.textContent = 'Tip: ' + String(block.tip);
+          full.append(tip);
+        }
+      }
     });
+
+    // Tags
+    let tagRow = null;
+    if (Array.isArray(item.tags) && item.tags.length) {
+      tagRow = document.createElement('div');
+      tagRow.className = 'post-tags';
+      item.tags.forEach((tg) => {
+        const sp = document.createElement('span');
+        sp.className = 'tag-badge';
+        sp.textContent = '#' + tg;
+        tagRow.append(sp);
+      });
+    }
 
     // Actions
     const actions = document.createElement('div');
@@ -141,12 +194,14 @@
     });
     actions.append(share);
 
-    article.append(head, cat, h2, excerpt, full, actions);
+    article.append(head, cat, h2, excerpt, full);
+    if (tagRow) article.append(tagRow);
+    article.append(actions);
     list.append(article);
     return article;
   });
 
-  // Build category filter chips without duplicating "All"
+  // Category filter chips
   const categories = ['All', ...new Set(posts.map((p) => p.dataset.category).filter(Boolean))];
   chips.replaceChildren();
   categories.forEach((name) => {
@@ -166,6 +221,7 @@
   function searchableText(post) {
     return [
       post.dataset.category || '',
+      post.dataset.tags || '',
       $('h2', post)?.textContent || '',
       $('.excerpt', post)?.textContent || '',
       $('.full', post)?.textContent || '',
