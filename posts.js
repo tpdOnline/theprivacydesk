@@ -42,8 +42,8 @@
 
 window.TPD_POSTS = [
   {
-    id: "post-006",
-    date: "2026-04-12",
+    id: "post-007",
+    date: "2026-12-30",
     category: "Introduction",
     tags: ["privacy", "rights", "introduction"],
     title: "Welcome to The Privacy Desk: why digital privacy belongs to everyone",
@@ -66,8 +66,8 @@ window.TPD_POSTS = [
     ]
   },
   {
-    id: "post-005",
-    date: "2026-04-02",
+    id: "post-006",
+    date: "2026-12-30",
     category: "Security",
     tags: ["2fa", "totp", "accounts"],
     title: "Why authenticator apps beat SMS for two-factor security",
@@ -96,8 +96,8 @@ window.TPD_POSTS = [
     ]
   },
   {
-    id: "post-004",
-    date: "2026-03-15",
+    id: "post-005",
+    date: "2026-12-28",
     category: "Guides",
     tags: ["aliases", "email", "tracking"],
     title: "Why one email address for everything is a privacy risk",
@@ -120,8 +120,8 @@ window.TPD_POSTS = [
     ]
   },
   {
-    id: "post-003",
-    date: "2026-02-10",
+    id: "post-004",
+    date: "2026-12-28",
     category: "Security",
     tags: ["exif", "photos", "metadata"],
     title: "Hidden GPS inside your photos: what EXIF metadata reveals",
@@ -144,8 +144,8 @@ window.TPD_POSTS = [
     ]
   },
   {
-    id: "post-002",
-    date: "2026-01-18",
+    id: "post-003",
+    date: "2026-12-28",
     category: "Web privacy",
     tags: ["urls", "trackers", "links"],
     title: "How link trackers follow you across every click",
@@ -168,8 +168,8 @@ window.TPD_POSTS = [
     ]
   },
   {
-    id: "post-001",
-    date: "2025-12-12",
+    id: "post-002",
+    date: "2026-12-1228",
     category: "Basics",
     tags: ["privacy", "passwords", "starter"],
     title: "Building a calm, private digital setup in 15 minutes",
@@ -190,6 +190,32 @@ window.TPD_POSTS = [
       },
       "Privacy is about having a say in how information about you is collected, used, and shared. Start with one small step today and build from there at your own pace.",
       { tip: "Run our Interactive Privacy Checkup to benchmark your current setup and get a prioritized checklist." }
+    ]
+  },
+{
+    id: "post-001",
+    date: "2026-12-27",
+    category: "Introduction",
+    tags: ["launch", "privacy", "introduction"],
+    title: "Launching The Privacy Desk: Privacy Made Simple",
+    image: "assets/blog/welcome-to-the-privacy-desk.svg",
+    imageAlt: "Welcome to The Privacy Desk — Your Data, Your Rights. You Deserve Privacy.",
+    imageCaption: "Independent, zero-tracking privacy education and browser-local tools.",
+    excerpt: "We are excited to launch The Privacy Desk — a calm, tracker-free space for clear privacy education, vetted app alternatives, and free browser-local tools.",
+    content: [
+      "Today, we are officially launching The Privacy Desk (theprivacydesk.online) with one simple goal: making digital privacy easy to understand and practical for everyone.",
+      { heading: "What we do" },
+      "Online privacy should not require a technical background. Here, we share plain-language articles, curated privacy-friendly alternatives to everyday apps, and step-by-step guides to help you take control of your personal data.",
+      { heading: "Free tools that run on your device" },
+      {
+        list: [
+          "Password, Passphrase, Username, and 2FA (TOTP) generators",
+          "Photo Metadata / EXIF Remover and Private QR Code Generator",
+          "AES-256-GCM Text & File Encryptor and SHA-256 File Hash Verifier",
+          "URL Tracking Cleaner, Email Alias Helper, Browser Fingerprint Checker, and Privacy Checkup"
+        ]
+      },
+      { tip: "Every tool runs 100% locally inside your browser — zero uploads, zero cookies, and zero tracking." }
     ]
   }
 ];
