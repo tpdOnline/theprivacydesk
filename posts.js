@@ -914,5 +914,36 @@ window.TPD_POSTS = [
         "tip": "Run our Interactive Privacy Checkup to benchmark your current setup and get a prioritized checklist."
       }
     ]
+  },
+{
+    id: "post-001",
+    date: "2026-12-27",
+    category: "Introduction",
+    tags: ["launch", "privacy", "introduction"],
+    title: "Launching The Privacy Desk: Privacy Made Simple",
+    image: "assets/blog/welcome_to_the_privacy_desk.svg",
+    imageAlt: "Welcome to The Privacy Desk — Your Data, Your Rights. You Deserve Privacy.",
+    imageCaption: "Independent, zero-tracking privacy education and browser-local tools.",
+    excerpt: "We are excited to launch The Privacy Desk — a calm, tracker-free space for clear privacy educati
+on, vetted app alternatives, and free browser-local tools.",
+    content: [
+      "Today, we are officially launching The Privacy Desk (theprivacydesk.online) with one simple goal: makin
+g digital privacy easy to understand and practical for everyone.",
+      { heading: "What we do" },
+      "Online privacy should not require a technical background. Here, we share plain-language articles, curat
+ed privacy-friendly alternatives to everyday apps, and step-by-step guides to help you take control of your pe
+rsonal data.",
+      { heading: "Free tools that run on your device" },
+      {
+        list: [
+          "Password, Passphrase, Username, and 2FA (TOTP) generators",
+          "Photo Metadata / EXIF Remover and Private QR Code Generator",
+          "AES-256-GCM Text & File Encryptor and SHA-256 File Hash Verifier",
+          "URL Tracking Cleaner, Email Alias Helper, Browser Fingerprint Checker, and Privacy Checkup"
+        ]
+      },
+      { tip: "Every tool runs 100% locally inside your browser — zero uploads, zero cookies, and zero tracking
+." }
+    ]
   }
 ];
