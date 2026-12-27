@@ -169,7 +169,7 @@ window.TPD_POSTS = [
   },
   {
     id: "post-002",
-    date: "2026-12-1228",
+    date: "2026-12-28",
     category: "Basics",
     tags: ["privacy", "passwords", "starter"],
     title: "Building a calm, private digital setup in 15 minutes",
