@@ -1,60 +1,80 @@
-# How to Add New Tools, Resources & Blog Posts (No Full Code Edits Needed!)
+# Easy-to-Edit Guide — The Privacy Desk
 
-Everything on **The Privacy Desk** is now driven by simple data files. You can edit these files directly on GitHub without modifying the core HTML, header, or footer.
+Every content section on **The Privacy Desk** is stored in one simple JavaScript data file. You can edit these files directly on GitHub (click the pencil icon) without touching the core HTML, CSS, header, or footer.
+
+| What you want to edit or add | File to open |
+|---|---|
+| **Blog posts (with cover & inline images)** | `posts.js` (put images in `assets/blog/`) |
+| **About & Privacy Policy text sections** | `pages-content.js` |
+| **Privacy tools** | `tools-data.js` (+ copy `tools/_tool-template.html`) |
+| **Resources & product icons** | `resources.js` (+ `brand-icons.js`) |
+| **Contact email, tagline, social links** | `site-config.js` |
 
 ---
 
-## 1. Add a New Blog Post (`posts.js`)
-Open **`posts.js`** and paste a new object at the **top** of `window.TPD_POSTS`:
+## 1. Add a New Blog Post with Image & Text (`posts.js`)
+1. Upload your image (`.jpg`, `.png`, `.webp`, or `.svg`) into the **`assets/blog/`** folder.
+2. Open **`posts.js`** and paste this block at the **top** of `window.TPD_POSTS` (right after `[`):
 
 ```js
 {
-  id: "post-005",
-  date: "2026-04-01",
+  id: "post-006",
+  date: "2026-05-01",
   category: "Guides",
-  tags: ["vpn", "dns"],
+  tags: ["privacy", "security"],
   title: "Your New Article Title",
-  excerpt: "1–2 sentence summary shown on the Home and Blog pages.",
+  image: "assets/blog/your-cover-image.jpg",
+  imageAlt: "Short description of the cover image",
+  imageCaption: "Optional caption shown below the cover image",
+  excerpt: "1–2 sentence summary shown on Home and Blog pages.",
   content: [
     "First paragraph of your article.",
-    { heading: "Key Steps" },
+    { heading: "Section Subheading" },
+    "Second paragraph explaining your point clearly.",
+    { image: "assets/blog/your-inline-diagram.png", alt: "Diagram description", caption: "Optional caption" },
     { list: ["First bullet point", "Second bullet point"] },
     { tip: "Optional highlighted privacy tip." }
   ]
 },
 ```
-**Result:** Automatically updates the Blog page, Home "Latest from the Blog", reading time, category chips, and `Ctrl+K` Quick Search!
+**Automatic updates:** Blog page, Home "Latest from the Blog" card (with cover image), reading time, category filter chips, and `Ctrl+K` Quick Search!
 
 ---
 
-## 2. Add a New Product / Resource (`resources.js` + `brand-icons.js`)
-Open **`resources.js`**, find the category (e.g. `email`, `browsers`, `vpn`), and add one object inside `items: [ ... ]`:
+## 2. Edit or Add Text Sections in About or Privacy Policy (`pages-content.js`)
+Open **`pages-content.js`** — no HTML editing required!
+
+### Add a text section to **About** (`index.html#about`)
+Add an object inside `about.sections`:
 
 ```js
 {
-  name: "Proton Calendar",
-  icon: "proton-mail",          // Any key from brand-icons.js (or leave blank for monogram)
-  iconUrl: "",                  // Optional: path like "assets/icons/proton-calendar.svg"
-  replaces: "Google Calendar",
-  url: "https://proton.me/calendar",
-  level: "Beginner",            // Beginner | Intermediate | Advanced
-  tag: "Open Source",
-  jurisdiction: "Switzerland",
-  platforms: ["Web", "iOS", "Android"],
-  openSource: true,
-  freeTier: true,
-  desc: "End-to-end encrypted calendar that protects event titles, locations, and attendees."
-},
+  heading: "Our Mission",
+  paragraphs: [
+    "First paragraph explaining your mission.",
+    "Optional second paragraph."
+  ],
+  list: ["Optional bullet point one", "Optional bullet point two"]
+}
 ```
-To add a brand-new SVG icon, either:
-- Add a 3-line entry to **`brand-icons.js`**, **OR**
-- Drop an `.svg`/`.png` file into `assets/` and set `iconUrl: "assets/my-icon.svg"` in `resources.js`.
+
+### Edit or add a text section to **Privacy Policy** (`privacy.html`)
+Add an object inside `privacyPolicy.sections`:
+
+```js
+{
+  heading: "Your New Policy Section",
+  paragraphs: [
+    "Write your policy text here in plain language."
+  ]
+}
+```
 
 ---
 
 ## 3. Add a New Privacy Tool (`tools/_tool-template.html` + `tools-data.js`)
-1. Duplicate **`tools/_tool-template.html`** and rename it (e.g., `tools/my-tool.html`).
-2. Add your tool UI inside `<main>` and link your JS file at the bottom. (Header, Footer, Theme toggle, and `Ctrl+K` Search are injected automatically!)
+1. Copy **`tools/_tool-template.html`** and rename it (e.g., `tools/my-tool.html`).
+2. Add your tool UI inside `<main>` and link your JS file at the bottom. (Header, Footer, Theme toggle, More Tools bar, and `Ctrl+K` Search are injected automatically!)
 3. Add **one object** to **`tools-data.js`**:
 
 ```js
@@ -70,9 +90,32 @@ To add a brand-new SVG icon, either:
   icon: "checkup"
 },
 ```
-**Result:** Your new tool automatically appears in `tools.html`, in the **Footer on every single page**, and in `Ctrl+K` Quick Search!
+**Automatic updates:** Tools Hub (`tools.html`), Footer on every page, More Privacy Tools switcher, and `Ctrl+K` Quick Search!
 
 ---
 
-## 4. Update Contact Email or Social Media Links (`site-config.js`)
-Open **`site-config.js`** and update `email` or `socials`. Every page's header and footer updates automatically.
+## 4. Add a New Resource / Product (`resources.js` + `brand-icons.js`)
+Open **`resources.js`**, find the category (e.g. `email`, `browsers`, `vpn`), and paste one object inside `items: [ ... ]`:
+
+```js
+{
+  name: "Proton Calendar",
+  icon: "proton-mail",          // Any key from brand-icons.js (or leave blank for monogram)
+  iconUrl: "",                  // Optional: path like "assets/my-icon.svg"
+  replaces: "Google Calendar",
+  url: "https://proton.me/calendar",
+  level: "Beginner",            // Beginner | Intermediate | Advanced
+  tag: "Open Source",
+  jurisdiction: "Switzerland",
+  platforms: ["Web", "iOS", "Android"],
+  openSource: true,
+  freeTier: true,
+  desc: "End-to-end encrypted calendar that protects event titles, locations, and attendees."
+},
+```
+To add a brand-new product icon, either add a 3-line SVG entry to **`brand-icons.js`** OR upload an `.svg`/`.png` into `assets/` and set `iconUrl: "assets/my-icon.svg"`.
+
+---
+
+## 5. Update Contact Email or Social Media Links (`site-config.js`)
+Open **`site-config.js`** and update `email`, `tagline`, or `socials`. Every page's header and footer updates automatically.
